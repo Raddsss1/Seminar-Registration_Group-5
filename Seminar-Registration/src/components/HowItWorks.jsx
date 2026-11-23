@@ -10,28 +10,28 @@ import {
 // HOW IT WORKS DATA
 const HowItWorksData = [
   {
-    Title: "Log In or Sign Up",
+    Title: "Find a seminar that fits",
     Step: "Step 1",
     description:
-      "Log in to your account or create a new one to access the platform.",
+      "Browse free upcoming sessions. Search by topic, organizer, or location and check the details before you join.",
   },
   {
-    Title: "Explore and Register for Seminars",
+    Title: "Sign in and reserve a seat",
     Step: "Step 2",
     description:
-      "Explore the available seminars and register for the ones that interest you.",
+      "Create an attendee account or log in, then choose Reserve my seat while registration is open and seats are available.",
   },
   {
-    Title: "Attend Seminars and Workshops",
+    Title: "Keep your plans together",
     Step: "Step 3",
     description:
-      "Attend and participate in various seminars and workshops to enhance your knowledge and skills.",
+      "Open My registrations to revisit your booked seminars, confirm the venue, and check the schedule in Philippine time.",
   },
   {
-    Title: "Gain Experience and Contribute",
+    Title: "Join in, or free up your seat",
     Step: "Step 4",
     description:
-      "Gain valuable experience by participating in various activities and contribute to the growth of the platform.",
+      "Make time for your session. If plans change, cancel before the seminar starts so someone else can take your place.",
   },
 ];
 
@@ -114,13 +114,11 @@ export default function HowItWorks() {
         <div className="flex flex-col items-center justify-center gap-4 p-6 h-auto w-full rounded-xl">
           {/* FLOATING CARD */}
           <div className="max-w-sm mt-2 mb-4 bg-transparent border border-indigo-400/40 px-4 py-2 rounded-lg shadow-md">
-            <h1 className="text-lg text-indigo-400 ">The Process</h1>
+            <p className="text-sm text-indigo-400">From discovery to your next session</p>
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl text-white items-center justify-center font-bold">
-            HOW IT WORKS
-          </h1>
+          <h2 className="text-3xl md:text-5xl text-white font-bold">A few steps to something new.</h2>
           <p className="text-lg md:text-xl lg:text-2xl text-indigo-300 mb-6">
-            Here's how our platform works:
+            Find it. Book it. Make room to learn.
           </p>
           {/* TIMELINE */}
           <div ref={listRef} className="relative mt-2 w-full  max-w-5xl">

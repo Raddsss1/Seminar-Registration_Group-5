@@ -1,76 +1,31 @@
+import { Search, CalendarDays, Users, BookmarkCheck, CalendarPlus, Clock } from "lucide-react";
+
+const features = [
+  { title: "Find your next seminar", description: "Search by topic, organizer, or location, then narrow your options with category filters.", icon: Search },
+  { title: "Know before you go", description: "See the schedule, venue, organizer, and available seats before you decide to join.", icon: CalendarDays },
+  { title: "Reserve a seat", description: "Sign in as an attendee and book a place in an upcoming seminar while seats are available.", icon: Users },
+  { title: "Keep your bookings together", description: "Find your saved seminars in My registrations. If plans change, cancel before the session starts.", icon: BookmarkCheck },
+  { title: "Run your own seminar", description: "Use the organizer dashboard to publish and edit events, view attendees, and share event QR codes.", icon: CalendarPlus },
+  { title: "Plan in Philippine time", description: "Every seminar schedule is shown in Philippine time (UTC+8), so you can plan around one clear timezone.", icon: Clock },
+];
+
 export default function Features() {
-  const features = [
-    {
-      title: "Feature 1",
-      description: "Description for Feature 1",
-      icon: "Icon 1",
-      colspan: 1, // spans one column on large screens
-    },
-    {
-      title: "Feature 2",
-      description: "Description for Feature 2",
-      icon: "Icon 2",
-      colspan: 2, // spans two columns on large screens
-    },
-    {
-      title: "Feature 3",
-      description: "Description for Feature 3",
-      icon: "Icon 3",
-      colspan: 2, // spans the full row on large screens
-    },
-    {
-      title: "Feature 4",
-      description: "Description for Feature 4",
-      icon: "Icon 4",
-      colspan: 1,
-    },
-    {
-      title: "Feature 5",
-      description: "Description for Feature 5",
-      icon: "Icon 5",
-      colspan: 3,
-    },
-  ];
-
   return (
-    <section
-      id="features"
-      className="relative min-h-screen flex items-center justify-center scroll-mt-12"
-    >
-      <div className="relative p-8 max-w-7xl w-full mx-auto flex flex-col items-center justify-center text-center group">
-        <div className="p-6 h-auto w-full rounded-xl content-center">
-          <div className="flex flex-col items-center justify-center gap-4 mt-6 mb-10">
-            <h1 className="text-2xl md:text-5xl lg:text-6xl text-white font-bold">
-              FEATURES
-            </h1>
-            <p className="text-indigo-300">
-              List of features available with our platform.
-            </p>
-          </div>
-
-          {/* BENTO GRID: one grid, many children */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
-            {features.map((item, index) => (
-              <div
-                key={index}
-                className={`flex flex-col items-center justify-center bg-slate-900/60 backdrop-blur-sm p-6 h-[20rem] w-full rounded-xl border border-slate-800 transition-all duration-500 ease-in-out hover:border-indigo-500/40 hover:-translate-y-2 hover:shadow-lg hover:shadow-indigo-500/20 ${
-                  item.colspan === 3
-                    ? "md:col-span-2 lg:col-span-3"
-                    : item.colspan === 2
-                      ? "md:col-span-2"
-                      : "col-span-1"
-                }`}
-              >
-                {/* TITLE & DESCRIPTION */}
-                <div className="flex flex-col items-center justify-center text-center gap-4">
-                  <h2>{item.title}</h2>
-                  <p>{item.description}</p>
-                </div>
-                {/* ICON */}
-                <div className="mt-4">{item.icon}</div>
-              </div>
-            ))}
-          </div>
+    <section id="features" aria-labelledby="features-title" className="scroll-mt-24 px-4 py-20 sm:px-8">
+      <div className="mx-auto max-w-6xl">
+        <div className="mx-auto mb-10 max-w-2xl text-center">
+          <p className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-indigo-400">Built around your next session</p>
+          <h2 id="features-title" className="text-3xl font-bold text-white sm:text-5xl">Less planning. More learning.</h2>
+          <p className="mt-5 text-base leading-relaxed text-slate-400 sm:text-lg">From finding a topic you love to sharing a session of your own, Event-O keeps the essentials in one place.</p>
+        </div>
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {features.map(({ title, description, icon: Icon }) => (
+            <article key={title} className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/60 p-6 transition-colors hover:border-indigo-500/40">
+              <div className="mb-6 flex size-12 items-center justify-center rounded-xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-300"><Icon size={23} aria-hidden="true" /></div>
+              <h3 className="text-lg font-semibold text-slate-100">{title}</h3>
+              <p className="mt-3 text-sm leading-7 text-slate-400">{description}</p>
+            </article>
+          ))}
         </div>
       </div>
     </section>

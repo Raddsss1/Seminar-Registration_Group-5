@@ -1,109 +1,32 @@
-import { useState } from "react"; // CHANGED: added useState import
-import { X } from "lucide-react";
+import { Plus } from "lucide-react";
+
+const faqs = [
+  { question: "How do I join a seminar?", answer: "Browse the available seminars and open View details. Sign in with an attendee account and choose Reserve my seat. Your booking will appear in My registrations." },
+  { question: "Can I cancel my registration?", answer: "Yes. Open My registrations, choose Cancel registration, and confirm. You can cancel before the seminar starts; your seat will then be available to someone else." },
+  { question: "Are there any fees to join?", answer: "All seminars currently published on Event-O are free to join. No payment is required to reserve a seat." },
+  { question: "How do I publish a seminar?", answer: "Create an organizer account and log in as Organizer to open your dashboard. Choose Create event, enter the details and capacity, and publish. Use My events to edit upcoming events, view registered attendees, or generate an event QR code." },
+  { question: "Does Event-O issue attendance certificates?", answer: "Event-O does not issue or store attendance certificates. Ask the seminar organizer whether they offer a certificate separately." },
+  { question: "Where can I get help?", answer: <>For booking steps, check the answers above. For account or platform questions, visit our <a href="#contact" className="rounded text-indigo-300 underline underline-offset-4 hover:text-indigo-200">Contact section</a>. For questions about a session’s content or venue, check with its organizer.</> },
+];
 
 export default function FAQ() {
-  // ADDED: tracks which FAQ is open (null = all closed). Only one opens at a time.
-  const [openIndex, setOpenIndex] = useState(null);
-
-  const faqs = [
-    {
-      question: "How do I join a seminar?",
-      answer:
-        "To join a seminar, simply register on our platform and you will receive a confirmation email with the seminar details.",
-    },
-    {
-      question: "Can I cancel my registration?",
-      answer:
-        "Yes. Open your registered seminars and select cancel before the seminar starts.",
-    },
-    {
-      question: "Are there any fees to join?",
-      answer:
-        "Most seminars are free, but some may have a registration fee. Please check the seminar details for more information.",
-    },
-    {
-      question: "How do I get a certificate of attendance?",
-      answer:
-        "Certificates of attendance are provided for certain seminars. Check the seminar details to see if a certificate is available.",
-    },
-    {
-      question: "What if I have technical issues during a seminar?",
-      answer:
-        "If you encounter technical issues, please contact the support team for assistance.",
-    },
-  ];
-
-  // ADDED: clicking the open item closes it, clicking another item opens that one
-  const handleToggle = (index) => {
-    setOpenIndex(openIndex === index ? null : index);
-  };
-
   return (
-    <section
-      id="faqs"
-      className="relative min-h-screen flex items-center justify-center"
-    >
-      {/* ROOT DIV */}
-      <div className="relative p-8 max-w-7xl w-full mx-auto flex flex-col items-center justify-center text-center group">
-        <div className="grid grid-cols-1 lg:grid-cols-2 items-center p-6 h-auto w-full rounded-xl content-center">
-          {/* LEFT COLUMN */}
-          <div className="flex flex-col align-top text-left gap-4">
-            <h1 className="text-xl lg:text-4xl text-white">
-              Frequently Asked Questions
-            </h1>
-            <p className="text-sm sm:text-lg lg:text-xl text-indigo-300">
-              Find answers to common questions about our platform and services.
-            </p>
-          </div>
-          {/* RIGHT COLUMN */}
-          <div className="flex flex-col items-center justify-center gap-4 mt-6 mb-10">
-            {/* BUTTON */}
-            {faqs.map((item, index) => {
-              // ADDED: true when this specific card is the open one
-              const isOpen = openIndex === index;
-
-              return (
-                <button
-                  key={index} // ADDED: React needs a key when mapping
-                  type="button" // ADDED: prevents accidental form submission
-                  onClick={() => handleToggle(index)} // ADDED: toggles the card
-                  aria-expanded={isOpen} // ADDED: accessibility for screen readers
-                  // CHANGED: added "text-left" and "cursor-pointer" (rest unchanged)
-                  className="flex justify-between text-left cursor-pointer bg-slate-900/60 backdrop-blur-sm p-4 rounded-lg w-full h-auto border border-slate-800 border border-slate-800 transition-all duration-500 ease-in-out hover:border-indigo-500/40 hover:shadow-lg hover:shadow-indigo-500/20 focus:outline-none"
-                >
-                  <div className="block">
-                    <span className="text-sm sm:text-lg lg:text-xl font-medium">
-                      {item.question}
-                    </span>
-                    {/* CHANGED: answer is wrapped so it can collapse/expand smoothly.
-                        grid-rows goes from 0fr (hidden) to 1fr (full height). */}
-                    <div
-                      className={`grid transition-all duration-500 ease-in-out ${
-                        isOpen
-                          ? "grid-rows-[1fr] opacity-100 mt-3"
-                          : "grid-rows-[0fr] opacity-0"
-                      }`}
-                    >
-                      <div className="overflow-hidden">
-                        <span className="text-sm sm:text-lg lg:text-xl text-gray-300">
-                          {item.answer}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    {/* CHANGED: the X is rotated 45deg when closed so it looks like a "+",
-                        and turns back into an X when open. */}
-                    <X
-                      className={`transition-transform duration-500 ease-in-out ${
-                        isOpen ? "rotate-0" : "rotate-45"
-                      }`}
-                    />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+    <section id="faqs" aria-labelledby="faqs-title" className="scroll-mt-24 px-4 py-20 sm:px-8">
+      <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <div>
+          <p className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-indigo-400">A little clarity</p>
+          <h2 id="faqs-title" className="text-3xl font-bold text-white sm:text-4xl">Good questions.<br />Clear answers.</h2>
+          <p className="mt-5 max-w-sm leading-relaxed text-slate-400">Here’s what to know about booking, publishing, and managing your place at a seminar.</p>
+        </div>
+        <div className="space-y-3">
+          {faqs.map(({ question, answer }) => (
+            <details key={question} name="event-o-faq" className="group rounded-xl border border-slate-800 bg-slate-900/60 open:border-indigo-500/40">
+              <summary className="flex min-h-14 cursor-pointer list-none items-start justify-between gap-4 rounded-xl p-5 text-left text-base font-medium text-slate-100 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300">
+                <span>{question}</span><Plus aria-hidden="true" size={20} className="mt-0.5 shrink-0 text-indigo-300 transition-transform group-open:rotate-45" />
+              </summary>
+              <div className="px-5 pb-5 text-sm leading-7 text-slate-400">{answer}</div>
+            </details>
+          ))}
         </div>
       </div>
     </section>

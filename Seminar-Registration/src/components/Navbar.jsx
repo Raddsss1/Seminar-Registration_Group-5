@@ -1,99 +1,72 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import AuthControls from "./AuthControls";
 
+const links = [
+  ["#seminars", "Seminars"], ["#how-it-works", "How It Works"],
+  ["#features", "Features"], ["#faqs", "FAQs"], ["#contact", "Contact"],
+];
+
 export default function Navbar() {
   const [mobileMenuIsOpen, setMobileMenuIsOpen] = useState(false);
+  const menuId = useId();
+  const root = useRef(null);
+  const toggle = useRef(null);
+  const menu = useRef(null);
+  const logo = useRef(null);
 
+  useEffect(() => {
+    if (!mobileMenuIsOpen) return;
+    const onKey = event => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
+        event.preventDefault();
+        setMobileMenuIsOpen(false);
+        toggle.current?.focus();
+      }
+    };
+    const onOutside = event => { if (!root.current?.contains(event.target)) setMobileMenuIsOpen(false); };
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const onResize = () => {
+      if (!desktop.matches) return;
+      if (menu.current?.contains(document.activeElement) || document.activeElement === toggle.current) logo.current?.focus();
+      setMobileMenuIsOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onOutside);
+    desktop.addEventListener("change", onResize);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onOutside);
+      desktop.removeEventListener("change", onResize);
+    };
+  }, [mobileMenuIsOpen]);
+
+  const navigate = event => {
+    setMobileMenuIsOpen(false);
+    const target = document.getElementById(event.currentTarget.hash.slice(1));
+    if (target) window.requestAnimationFrame(() => {
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    });
+  };
 
   return (
-    <navbar className="fixed top-0 z-50 w-full bg-slate-900/20 text-white shadow-md backdrop-blur-md">
-      {/* ROOT DIV */}
-      <div className="flex items-center justify-between gap-4 px-[4rem] py-4">
-        <div>
-          <a href="#" className="text-2xl font-medium">
-            Event-O
-          </a>
+    <nav ref={root} aria-label="Main navigation" className="fixed top-0 z-50 w-full border-b border-slate-800/50 bg-slate-950/90 text-white shadow-md backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
+        <a ref={logo} href="#top" onClick={navigate} className="shrink-0 rounded-md py-2 text-2xl font-medium">Event-O</a>
+        <div className="hidden items-center gap-5 lg:flex xl:gap-8">
+          {links.map(([href, label]) => <a key={href} href={href} onClick={navigate} className="rounded-md py-3 text-sm hover:text-indigo-300">{label}</a>)}
         </div>
-        <div className="hidden md:flex p-2 items-center justify-center gap-10 text-md text-white font-normal">
-          <a
-            href="#how-it-works"
-            onClick={() => setMobileMenuIsOpen(false)}
-            className="hover:text-indigo-300 transition-colors duration-300 ease-out"
-          >
-            How It Works
-          </a>
-          <a
-            href="#features"
-            onClick={() => setMobileMenuIsOpen(false)}
-            className="hover:text-indigo-300 transition-colors duration-300 ease-out"
-          >
-            Features
-          </a>
-          <a
-            href="#faqs"
-            onClick={() => setMobileMenuIsOpen(false)}
-            className="hover:text-indigo-300 transition-colors duration-300 ease-out"
-          >
-            FAQs
-          </a>
-          <a
-            href="#cta"
-            onClick={() => setMobileMenuIsOpen(false)}
-            className="hover:text-indigo-300 transition-colors duration-300 ease-out"
-          >
-            Contact
-          </a>
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          <AuthControls onOpenLogin={() => setMobileMenuIsOpen(false)} />
+          <button ref={toggle} type="button" aria-label={mobileMenuIsOpen ? "Close menu" : "Open menu"} aria-expanded={mobileMenuIsOpen} aria-controls={menuId} onClick={() => setMobileMenuIsOpen(open => !open)} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white lg:hidden">
+            {mobileMenuIsOpen ? <X aria-hidden="true" size={22} /> : <Menu aria-hidden="true" size={22} />}
+          </button>
         </div>
-
-        <AuthControls />
-
-        {/* MENU BUTTON */}
-        <button
-          className="md:hidden items-center p-2 text-gray-300 hover:text-white " //focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white
-          onClick={() => setMobileMenuIsOpen((prev) => !prev)}
-        >
-          {mobileMenuIsOpen ? (
-            <X className="w-5 h-5 sm:w-6 sm:h-6" />
-          ) : (
-            <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
-          )}
-        </button>
       </div>
-      {/* MOBILE MENU */}
-      {mobileMenuIsOpen && (
-        <div className="md:hidden bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 animate-in slide-in-from-top duration-300">
-          <div className="px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
-            <a
-              href="#how-it-works"
-              onClick={() => setMobileMenuIsOpen(false)}
-              className="block text-gray-300 hover:text-white text-sm lg:text-base transition-colors duration-300"
-            >
-              How It Works
-            </a>
-            <a
-              href="#features"
-              onClick={() => setMobileMenuIsOpen(false)}
-              className="block text-gray-300 hover:text-white text-sm lg:text-base transition-colors duration-300"
-            >
-              Features
-            </a>
-            <a
-              href="#faqs"
-              onClick={() => setMobileMenuIsOpen(false)}
-              className="block text-gray-300 hover:text-white text-sm lg:text-base transition-colors duration-300"
-            >
-              FAQs
-            </a>
-            <a
-              href="#cta"
-              className="hover:text-gray-200 transition-colors duration-300 ease-out"
-            >
-              Contact
-            </a>
-          </div>
-        </div>
-      )}
-    </navbar>
+      <div ref={menu} id={menuId} hidden={!mobileMenuIsOpen} className="max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain border-t border-slate-800 bg-slate-950 p-3 lg:hidden">
+        {links.map(([href, label]) => <a key={href} href={href} onClick={navigate} className="block rounded-lg px-4 py-3 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">{label}</a>)}
+      </div>
+    </nav>
   );
 }

@@ -38,9 +38,25 @@
 }
 
 html {
+  scrollbar-gutter: stable;
+  scroll-padding-top: 6rem;
   background-color: #020617; /* slate-950, also fills behind the bar */
   scrollbar-width: thin; /* Firefox */
   scrollbar-color: #334155 #020617; /* thumb slate-700, track slate-950 */
+}
+
+/* Keep keyboard location visible, including buttons that remove the default outline. */
+:where(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Chrome, Edge, Safari: custom bar with a hover effect */

@@ -42,6 +42,5 @@ create trigger on_auth_user_created after insert on auth.users
 
 commit;
 
--- Admin accounts must be promoted manually by a project owner in the SQL Editor:
--- update public.profiles set role = 'admin' where id = '<user UUID>';
+-- Admin-key signup is added by admin-key-signup.sql after the dashboard migrations.
 -- Future seminar tables need their own RLS policies, using profiles.role for permissions.

@@ -37,14 +37,16 @@ export async function signIn({ email, password, role }) {
   if (error) throw error;
   const { data: profile, error: profileError } = await connection
     .from("profiles")
-    .select("role")
+    .select("*")
     .eq("id", data.user.id)
     .single();
-  if (profileError || profile.role !== role) {
+  if (profileError || !profile || profile.is_active === false || profile.role !== role) {
     await connection.auth.signOut({ scope: "local" });
-    throw new Error(profileError
+    throw new Error(profile?.is_active === false ? "Your Event-O app access is suspended. Please contact the Event-O team." : profileError || !profile
       ? "Your account profile could not be loaded. Please contact support."
-      : "Choose the account type associated with your account.");
+      : ["attendee", "organizer", "admin"].includes(profile.role)
+        ? `This account is registered as ${profile.role === "organizer" ? "an Organizer" : profile.role === "admin" ? "an Admin" : "an Attendee"}. Select that account type to log in.`
+        : "Your account has an unrecognized role. Please contact support.");
   }
   return data;
 }

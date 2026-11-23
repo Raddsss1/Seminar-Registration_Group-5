@@ -1,231 +1,88 @@
-import { useEffect, useState } from "react";
+import { useId, useRef, useState } from "react";
 import SignUpModal from "./SignUpModal";
+import ModalDialog from "./ModalDialog";
 import { signIn } from "../lib/supabase";
+import { openAttendee, readAttendeeRoute } from "../lib/attendee-routing";
+import { openOrganizer, readOrganizerRoute } from "../lib/organizer-routing";
+import { useAuth } from "../context/AuthContext";
+import { openAdmin, readAdminRoute } from "../lib/admin-routing";
 
-// Which fields each role needs. Add or remove roles/fields here only.
-const ROLES = {
-  attendee: { label: "Attendee", fields: ["email", "password"] },
-  organizer: {
-    label: "Organizer",
-    fields: ["email", "password"],
-  },
-  admin: { label: "Admin", fields: ["email", "password"] },
-};
-
-// How each field looks and how it is validated
-const FIELDS = {
-  email: {
-    label: "Email",
-    type: "email",
-    placeholder: "your_email@example.com",
-    autoComplete: "email",
-    validate: (v) =>
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? "" : "Enter a valid email address.",
-  },
-  password: {
-    label: "Password",
-    type: "password",
-    placeholder: "••••••••",
-    autoComplete: "current-password",
-    validate: (v) =>
-      v.length >= 6 ? "" : "Password must be at least 6 characters.",
-  },
-};
-
+const ROLES = { attendee: "Attendee", organizer: "Organizer", admin: "Admin" };
 const EMPTY = { email: "", password: "" };
 
-export default function LogInModal({ onClose, onLogin = signIn }) {
+export default function LogInModal({ onClose, onLogin = signIn, initialRole = "attendee" }) {
+  const { authenticate } = useAuth();
+  const uid = useId();
+  const form = useRef(null);
   const [signUpOpen, setSignUpOpen] = useState(false);
-
-  const [role, setRole] = useState("attendee");
+  const [role, setRole] = useState(ROLES[initialRole] ? initialRole : "attendee");
   const [values, setValues] = useState(EMPTY);
   const [showPw, setShowPw] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Close on Escape + lock page scroll while the modal is open
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && !signUpOpen && onClose?.();
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose, signUpOpen]);
-
-  const handleRoleChange = (key) => {
-    setRole(key);
-    setValues(EMPTY); // clear everything so the organizer code never lingers
-    setShowPw(false);
-    setError("");
-  };
-
-  const handleChange = (name, value) => {
-    setValues((prev) => ({ ...prev, [name]: value }));
-    if (error) setError("");
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async event => {
+    event.preventDefault();
     if (loading) return;
-
-    // Validate only the fields this role actually uses
-    for (const name of ROLES[role].fields) {
-      const msg = FIELDS[name].validate(values[name]);
-      if (msg) return setError(msg);
+    let invalid;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) invalid = { field: "email", message: "Enter a valid email address." };
+    else if (values.password.length < 6) invalid = { field: "password", message: "Password must be at least 6 characters." };
+    if (invalid) {
+      setError(invalid);
+      form.current.elements.namedItem(invalid.field)?.focus();
+      return;
     }
-
-    // Build a payload with only the relevant fields
-    const payload = { role };
-    ROLES[role].fields.forEach((name) => {
-      payload[name] = values[name];
-    });
-
     setLoading(true);
+    setError(null);
     try {
-      await onLogin(payload);
+      await authenticate(onLogin, { role, ...values });
+      if (role === "attendee" && !readAttendeeRoute(window.location.hash).attendee) openAttendee();
+      if (role === "organizer" && !readOrganizerRoute(window.location.hash).organizer) openOrganizer();
+      if (role === "admin" && !readAdminRoute(window.location.hash).admin) openAdmin();
       onClose?.();
     } catch (err) {
-      setError(err.message || "Something went wrong. Please try again.");
+      setError({ message: err?.message || "Something went wrong. Please try again." });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <section
-      className="fixed inset-0 min-h-screen w-full z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-      onClick={onClose} // click the dark backdrop to close
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="loginTitle"
-    >
-      {/* ROOT DIV */}
-      <div
-        className="bg-slate-950 max-w-md w-full h-auto p-4 rounded-xl outline outline-2 outline-slate-800"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex flex-col justify-center items-center gap-4 mt-2 mb-6 ">
-          {/* HEADER */}
-          <div className="text-center duration-500 transition-all ease-in-out slide-in-from-top">
-            <h1
-              id="loginTitle"
-              className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-white"
-            >
-              Welcome Back
-            </h1>
-            <p className="text-slate-400 text-xs sm:text-sm md:text-md lg:text-lg">
-              Please enter your details to continue
-            </p>
-          </div>
-
-          {/* ROLE SELECTOR */}
-          <div className="flex justify-center bg-slate-900/60 mb-2 rounded-lg text-white w-full duration-700 transition-all ease-in-out slide-in-from-top">
-            <div role="tablist" className="grid grid-cols-3 gap-2 w-full p-2">
-              {Object.entries(ROLES).map(([key, r]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={role === key}
-                  onClick={() => handleRoleChange(key)}
-                  className={`cursor-pointer rounded-md h-[2rem] w-full duration-300 transition-all ease-in-out ${
-                    role === key
-                      ? "bg-indigo-700 text-white"
-                      : "text-slate-400 hover:text-white hover:bg-slate-800"
-                  }`}
-                >
-                  {r.label}
-                </button>
+    <>
+      <ModalDialog title="Welcome Back" onClose={onClose} busy={loading} narrow>
+        <p className="mb-6 text-sm text-slate-400">Please enter your details to continue.</p>
+        <form ref={form} onSubmit={handleSubmit} noValidate className="space-y-5">
+          <fieldset disabled={loading} className="space-y-5 disabled:opacity-70">
+            <fieldset className="grid grid-cols-3 gap-2 rounded-lg bg-slate-900 p-2">
+              <legend className="sr-only">Account type</legend>
+              {Object.entries(ROLES).map(([key, label]) => (
+                <label key={key} className="min-w-0 cursor-pointer">
+                  <input type="radio" name={uid + "-role"} value={key} checked={role === key} onChange={() => { setRole(key); setValues(EMPTY); setShowPw(false); setError(null); }} className="peer sr-only" />
+                  <span className="flex min-h-11 items-center justify-center rounded-md px-1 text-sm text-slate-400 peer-checked:bg-indigo-700 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-300">{label}</span>
+                </label>
               ))}
-            </div>
-          </div>
-
-          {/* CREDENTIALS */}
-          <form
-            onSubmit={handleSubmit}
-            className="w-full duration-1000 transition-all ease-in-out slide-in-from-top"
-            noValidate
-          >
-            {ROLES[role].fields.map((name, i) => {
-              const f = FIELDS[name];
-              const isPassword = name === "password";
+            </fieldset>
+            {["email", "password"].map(name => {
+              const password = name === "password";
+              const inputId = uid + "-" + name;
               return (
-                <div
-                  key={name}
-                  className={`flex flex-col justify-center gap-2 w-full ${i > 0 ? "mt-4 " : ""}`}
-                >
-                  <label htmlFor={name} className="text-slate-300">
-                    {f.label}
-                  </label>
+                <div key={name}>
+                  <label htmlFor={inputId} className="mb-2 block text-sm text-slate-300">{password ? "Password" : "Email"}</label>
                   <div className="relative">
-                    <input
-                      id={name}
-                      name={name}
-                      type={isPassword && showPw ? "text" : f.type}
-                      autoComplete={f.autoComplete}
-                      placeholder={f.placeholder}
-                      value={values[name]}
-                      onChange={(e) => handleChange(name, e.target.value)}
-                      autoFocus={i === 0}
-                      className={`bg-slate-800 p-2 mb-2 rounded-md border border-indigo-800 text-white w-full placeholder-slate-500 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/30 transition ${
-                        isPassword ? "pr-16" : ""
-                      }`}
-                    />
-                    {isPassword && (
-                      <button
-                        type="button"
-                        onClick={() => setShowPw((s) => !s)}
-                        className="cursor-pointer absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white px-2 py-1"
-                      >
-                        {showPw ? "Hide" : "Show"}
-                      </button>
-                    )}
+                    <input id={inputId} name={name} type={password ? (showPw ? "text" : "password") : "email"} autoComplete={password ? "current-password" : "email"} value={values[name]} onChange={event => { setValues(previous => ({ ...previous, [name]: event.target.value })); setError(null); }} aria-invalid={error?.field === name || undefined} aria-describedby={error ? uid + "-error" : undefined} className={"min-h-11 w-full rounded-lg border border-indigo-800 bg-slate-900 px-3 py-2 text-base text-white outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/30 " + (password ? "pr-20" : "")} />
+                    {password && <button type="button" aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw} onClick={() => setShowPw(value => !value)} className="absolute inset-y-0 right-1 min-w-16 rounded-md px-2 text-sm text-slate-300 hover:text-white">{showPw ? "Hide" : "Show"}</button>}
                   </div>
                 </div>
               );
             })}
-
-            {error && (
-              <p className="mt-4 text-sm text-rose-400" role="alert">
-                {error}
-              </p>
-            )}
-
-            {/* BUTTON */}
-            <div className="flex justify-center mt-6 w-full">
-              <button
-                type="submit"
-                disabled={loading}
-                className="bg-indigo-700 w-full hover:bg-indigo-600 disabled:opacity-60 disabled:cursor-not-allowed text-white py-2 px-4 rounded-md transition"
-              >
-                {loading ? "Signing in…" : "Log In"}
-              </button>
-            </div>
-          </form>
-
-          {role !== "admin" && (
-            <div className="duration-1000 transition-all ease-in-out slide-in-from-top">
-              <span className="text-white">Don’t Have an Account? </span>
-              <button
-                onClick={() => setSignUpOpen(true)}
-                className="cursor-pointer text-indigo-600 hover:text-indigo-300"
-              >
-                Sign Up
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-      {signUpOpen && (
-        <SignUpModal
-          initialRole={role}
-          onClose={() => setSignUpOpen(false)}
-          onSwitchToLogin={() => setSignUpOpen(false)}
-        />
-      )}
-    </section>
+          </fieldset>
+          {error && <p id={uid + "-error"} role="alert" className="text-sm text-rose-300">{error.message}</p>}
+          <button type="submit" disabled={loading} className="min-h-11 w-full rounded-lg bg-indigo-700 px-4 py-2 text-white hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60">{loading ? "Signing in…" : "Log In"}</button>
+        </form>
+        {role !== "admin" && <p className="mt-5 text-center text-sm text-slate-300">Don’t have an account? <button type="button" disabled={loading} onClick={() => setSignUpOpen(true)} className="min-h-11 rounded-md px-2 text-indigo-300 hover:text-indigo-200 disabled:opacity-50">Sign Up</button></p>}
+        {role === "admin" && <div className="mt-5 rounded-lg border border-slate-700 p-4 text-center text-sm text-slate-300"><p>Don’t have an admin account?</p><button type="button" disabled={loading} onClick={() => { window.location.hash = "/signup/admin"; onClose?.(); }} className="min-h-11 rounded-md px-2 text-indigo-300 hover:text-indigo-200 disabled:opacity-50">Sign up as Admin</button><p className="text-xs leading-5 text-slate-400">A valid admin key is required.</p></div>}
+      </ModalDialog>
+      {signUpOpen && <SignUpModal initialRole={role} onClose={() => setSignUpOpen(false)} onSwitchToLogin={() => setSignUpOpen(false)} />}
+    </>
   );
 }

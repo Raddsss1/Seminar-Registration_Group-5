@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { signUp } from "../lib/supabase";
+import ModalDialog from "./ModalDialog";
+import { openAttendee } from "../lib/attendee-routing";
+import { openOrganizer } from "../lib/organizer-routing";
 
 /* ------------------------------------------------------------------ */
 /*  CONFIG: edit roles, steps and fields here only                     */
@@ -82,14 +85,14 @@ const FIELDS = {
   firstName: {
     label: "First name",
     type: "text",
-    placeholder: "Juan",
+    placeholder: "Enter your first name",
     autoComplete: "given-name",
     validate: textLength("First name", 2, 50),
   },
   lastName: {
     label: "Last name",
     type: "text",
-    placeholder: "Dela Cruz",
+    placeholder: "Enter your last name",
     autoComplete: "family-name",
     validate: textLength("Last name", 2, 50),
   },
@@ -109,7 +112,7 @@ const FIELDS = {
   representativeName: {
     label: "Name of representative",
     type: "text",
-    placeholder: "Full name",
+    placeholder: "Enter your first and last name",
     autoComplete: "name",
     validate: textLength("Representative name", 2, 80),
   },
@@ -137,28 +140,24 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
   const [errors, setErrors] = useState({}); // { [field]?: string, form?: string }
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
+  const [signedIn, setSignedIn] = useState(false);
+  const formRef = useRef(null);
+  const previousStep = useRef(step);
 
   const steps = ROLES[role].steps;
   const current = steps[step];
   const isLast = step === steps.length - 1;
 
-  // Latest onClose in a ref so the effect below doesn't re-subscribe
-  const onCloseRef = useRef(onClose);
   useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
+    if (previousStep.current !== step) formRef.current?.querySelector("input")?.focus();
+    previousStep.current = step;
+  }, [step]);
 
-  // Close on Escape + lock page scroll while the modal is open
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onCloseRef.current?.();
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, []);
+    if (Object.keys(errors).length) {
+      formRef.current?.querySelector('input[aria-invalid="true"], [aria-invalid="true"] input')?.focus();
+    }
+  }, [errors]);
 
   /* ---------- helpers ---------- */
 
@@ -239,6 +238,7 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
       const result = await onSignUp(payload);
       setLoading(false);
       setValues(EMPTY_VALUES);
+      setSignedIn(Boolean(result?.session));
       setSuccess(result?.session
         ? "Your account has been created. You are signed in."
         : "Check your email for a confirmation link before logging in. If you already have an account, log in instead.");
@@ -249,17 +249,6 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
       setLoading(false);
     }
   };
-
-  // Close only when a press starts on the backdrop itself
-  // Events are also stopped from bubbling, because when this modal is
-  // rendered inside another modal (e.g. LogInModal), React would otherwise
-  // pass our clicks up to that modal's own backdrop and close it.
-  const handleBackdropMouseDown = (e) => {
-    e.stopPropagation();
-    if (e.target === e.currentTarget) onClose?.();
-  };
-
-  const titleId = `${uid}-title`;
 
   /* ---------- field renderers ---------- */
 
@@ -272,20 +261,13 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
       className="grid grid-cols-1 sm:grid-cols-3 gap-2"
     >
       {f.options.map((opt) => (
-        <button
+        <label
           key={opt}
-          type="button"
-          role="radio"
-          aria-checked={values[name] === opt}
-          onClick={() => handleChange(name, opt)}
-          className={`cursor-pointer rounded-md border py-2 px-3 transition-colors ${
-            values[name] === opt
-              ? "bg-indigo-700 border-indigo-500 text-white"
-              : "bg-slate-800 border-indigo-800 text-slate-300 hover:bg-slate-700"
-          } ${fieldError ? "border-rose-500" : ""}`}
+          className="min-w-0 cursor-pointer"
         >
-          {opt}
-        </button>
+          <input type="radio" name={`${uid}-${name}`} value={opt} checked={values[name] === opt} onChange={() => handleChange(name, opt)} aria-describedby={fieldError ? errorId : undefined} className="peer sr-only" />
+          <span className="flex min-h-11 items-center justify-center rounded-md border border-indigo-800 bg-slate-800 px-3 py-2 text-sm text-slate-300 peer-checked:border-indigo-400 peer-checked:bg-indigo-700 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-300">{opt}</span>
+        </label>
       ))}
     </div>
   );
@@ -305,7 +287,7 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
           autoFocus={autoFocus}
           aria-invalid={fieldError ? "true" : undefined}
           aria-describedby={fieldError ? errorId : undefined}
-          className={`bg-slate-800 p-2 rounded-md border text-white w-full placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition ${
+          className={`min-h-11 bg-slate-800 p-2 text-base rounded-md border text-white w-full placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition ${
             fieldError
               ? "border-rose-500 focus:border-rose-400"
               : "border-indigo-800 focus:border-indigo-400"
@@ -316,7 +298,8 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
             type="button"
             onClick={() => setShowPw((s) => !s)}
             aria-label={showPw ? "Hide passwords" : "Show passwords"}
-            className="cursor-pointer absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white px-2 py-1"
+            aria-pressed={showPw}
+            className="min-h-11 cursor-pointer absolute right-2 top-1/2 -translate-y-1/2 text-sm text-slate-400 hover:text-white px-2 py-1"
           >
             {showPw ? "Hide" : "Show"}
           </button>
@@ -328,35 +311,23 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
   /* ---------- render ---------- */
 
   if (success) {
+    const finish = () => { onClose?.(); if (signedIn && role === "attendee") openAttendee(); if (signedIn && role === "organizer") openOrganizer(); };
     return (
-      <section className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Account registration" onClick={(e) => e.stopPropagation()}>
-        <div className="bg-slate-950 border border-slate-800 rounded-xl p-6 max-w-md w-full space-y-4">
+      <ModalDialog title="Account registration" onClose={finish} narrow>
+        <div className="space-y-4">
           <p role="status">{success}</p>
-          <button type="button" onClick={onClose} className="bg-indigo-600 hover:bg-indigo-700 rounded-md px-4 py-2">Continue</button>
+          <button type="button" autoFocus onClick={finish} className="min-h-11 bg-indigo-600 hover:bg-indigo-700 rounded-md px-4 py-2">Continue</button>
         </div>
-      </section>
+      </ModalDialog>
     );
   }
 
   return (
-    <section
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 backdrop-blur-sm p-4"
-      onMouseDown={handleBackdropMouseDown}
-      onClick={(e) => e.stopPropagation()}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-    >
-      <div className="bg-slate-950 max-w-md w-full max-h-full overflow-y-auto p-4 rounded-xl outline outline-2 outline-slate-800">
+    <ModalDialog title={step === 0 ? "New here?" : current.title} onClose={onClose} busy={loading} narrow>
+      <div>
         <div className="flex flex-col justify-center items-center gap-8 mt-2 mb-6">
           {/* HEADER */}
           <div className="text-center">
-            <h1
-              id={titleId}
-              className="text-xl sm:text-2xl md:text-3xl font-bold text-white"
-            >
-              {step === 0 ? "New here?" : current.title}
-            </h1>
             <p className="text-slate-400 text-xs sm:text-sm md:text-base">
               {step === 0
                 ? "Sign up and explore Event-O"
@@ -385,32 +356,26 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
 
           {/* ROLE SELECTOR: only on step 1 so users can't wipe their progress */}
           {step === 0 && (
-            <div
-              role="radiogroup"
-              aria-label="Account type"
+            <fieldset
+              disabled={loading}
               className="grid grid-cols-2 gap-2 w-full p-2 rounded-lg bg-slate-900/60 text-white"
             >
+              <legend className="sr-only">Account type</legend>
               {Object.entries(ROLES).map(([key, r]) => (
-                <button
+                <label
                   key={key}
-                  type="button"
-                  role="radio"
-                  aria-checked={role === key}
-                  onClick={() => handleRoleChange(key)}
-                  className={`cursor-pointer rounded-md h-8 w-full transition-colors duration-300 ${
-                    role === key
-                      ? "bg-indigo-700 text-white"
-                      : "text-slate-400 hover:text-white hover:bg-slate-800"
-                  }`}
+                  className="min-w-0 cursor-pointer"
                 >
-                  {r.label}
-                </button>
+                  <input type="radio" name={`${uid}-role`} checked={role === key} onChange={() => handleRoleChange(key)} value={key} className="peer sr-only" />
+                  <span className="flex min-h-11 items-center justify-center rounded-md text-sm text-slate-400 peer-checked:bg-indigo-700 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-300">{r.label}</span>
+                </label>
               ))}
-            </div>
+            </fieldset>
           )}
 
           {/* STEP FORM */}
-          <form onSubmit={handleSubmit} className="w-full space-y-8" noValidate>
+          <form ref={formRef} onSubmit={handleSubmit} className="w-full space-y-8" noValidate>
+            <fieldset disabled={loading} className="space-y-5 disabled:opacity-70">
             {current.fields.map((name, i) => {
               const f = FIELDS[name];
               const inputId = `${uid}-${name}`;
@@ -456,6 +421,7 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
               );
             })}
 
+            </fieldset>
             {errors.form && (
               <p className="mt-4 text-sm text-rose-400" role="alert">
                 {errors.form}
@@ -469,7 +435,7 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
                   type="button"
                   onClick={handleBack}
                   disabled={loading}
-                  className="cursor-pointer w-1/3 bg-slate-800 hover:bg-slate-700 disabled:opacity-60 disabled:cursor-not-allowed text-white py-2 px-4 rounded-md transition"
+                  className="min-h-11 cursor-pointer w-1/3 bg-slate-800 hover:bg-slate-700 disabled:opacity-60 disabled:cursor-not-allowed text-white py-2 px-4 rounded-md transition"
                 >
                   Back
                 </button>
@@ -477,7 +443,7 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 bg-indigo-700 hover:bg-indigo-600 disabled:opacity-60 disabled:cursor-not-allowed text-white py-2 px-4 rounded-md transition"
+                className="min-h-11 flex-1 bg-indigo-700 hover:bg-indigo-600 disabled:opacity-60 disabled:cursor-not-allowed text-white py-2 px-4 rounded-md transition"
               >
                 {loading
                   ? "Creating account…"
@@ -492,15 +458,16 @@ export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogi
             <span className="inline-block">Already have an account? </span>
             <button
               type="button"
+              disabled={loading}
               onClick={onSwitchToLogin ?? onClose}
-              className="cursor-pointer text-indigo-500 hover:text-indigo-300"
+              className="min-h-11 cursor-pointer rounded-md px-2 text-indigo-300 hover:text-indigo-200 disabled:opacity-50"
             >
               Log in
             </button>
           </div>
         </div>
       </div>
-    </section>
+    </ModalDialog>
   );
 }
 
