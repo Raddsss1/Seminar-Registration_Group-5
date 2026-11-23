@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { signUp } from "../lib/supabase";
 
 /* ------------------------------------------------------------------ */
 /*  CONFIG: edit roles, steps and fields here only                     */
@@ -37,7 +38,6 @@ const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Reusable validators
-const required = (label) => (v) => (v.trim() ? "" : `${label} is required.`);
 const textLength =
   (label, min = 2, max = 80) =>
   (v) => {
@@ -128,14 +128,15 @@ const EMPTY_VALUES = Object.fromEntries(
 
 /* ------------------------------------------------------------------ */
 
-export default function SignUpModal({ onClose, onSignUp, onSwitchToLogin }) {
+export default function SignUpModal({ onClose, onSignUp = signUp, onSwitchToLogin, initialRole = "attendee" }) {
   const uid = useId();
-  const [role, setRole] = useState("attendee");
+  const [role, setRole] = useState(initialRole === "organizer" ? "organizer" : "attendee");
   const [step, setStep] = useState(0);
   const [values, setValues] = useState(EMPTY_VALUES);
   const [showPw, setShowPw] = useState(false);
   const [errors, setErrors] = useState({}); // { [field]?: string, form?: string }
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
 
   const steps = ROLES[role].steps;
   const current = steps[step];
@@ -186,7 +187,9 @@ export default function SignUpModal({ onClose, onSignUp, onSwitchToLogin }) {
     // Clear only this field's error and the general form error
     setErrors((prev) => {
       if (!prev[name] && !prev.form) return prev;
-      const { [name]: _removed, form: _form, ...rest } = prev;
+      const rest = { ...prev };
+      delete rest[name];
+      delete rest.form;
       return rest;
     });
   };
@@ -233,16 +236,12 @@ export default function SignUpModal({ onClose, onSignUp, onSwitchToLogin }) {
 
     setLoading(true);
     try {
-      // Replace with your real backend call, e.g.
-      // const res = await fetch("/api/signup", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify(payload),
-      // });
-      // if (!res.ok) throw new Error("Could not create your account.");
-      await onSignUp?.(payload);
+      const result = await onSignUp(payload);
       setLoading(false);
-      onClose?.();
+      setValues(EMPTY_VALUES);
+      setSuccess(result?.session
+        ? "Your account has been created. You are signed in."
+        : "Check your email for a confirmation link before logging in. If you already have an account, log in instead.");
     } catch (err) {
       setErrors({
         form: err?.message || "Something went wrong. Please try again.",
@@ -327,6 +326,17 @@ export default function SignUpModal({ onClose, onSignUp, onSwitchToLogin }) {
   };
 
   /* ---------- render ---------- */
+
+  if (success) {
+    return (
+      <section className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Account registration" onClick={(e) => e.stopPropagation()}>
+        <div className="bg-slate-950 border border-slate-800 rounded-xl p-6 max-w-md w-full space-y-4">
+          <p role="status">{success}</p>
+          <button type="button" onClick={onClose} className="bg-indigo-600 hover:bg-indigo-700 rounded-md px-4 py-2">Continue</button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

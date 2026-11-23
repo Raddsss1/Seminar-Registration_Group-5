@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
-import LogInModal from "./LogInModal";
+import AuthControls from "./AuthControls";
 
 export default function Navbar() {
   const [mobileMenuIsOpen, setMobileMenuIsOpen] = useState(false);
 
-  const [loginOpen, setLoginOpen] = useState(false);
 
   return (
     <navbar className="fixed top-0 z-50 w-full bg-slate-900/20 text-white shadow-md backdrop-blur-md">
@@ -45,24 +44,9 @@ export default function Navbar() {
           >
             Contact
           </a>
-          {/* LOG-IN Button */}
-          <button
-            onClick={() => setLoginOpen(true)}
-            className="cursor-pointer bg-indigo-600 hover:bg-indigo-800 text-white py-2 px-4 rounded-md transition-colors duration-300"
-          >
-            Log in
-          </button>
-
-          {loginOpen && (
-            <LogInModal
-              onClose={() => setLoginOpen(false)}
-              onLogin={async (payload) => {
-                // send payload to your backend; throw an Error to show a message
-                console.log(payload);
-              }}
-            />
-          )}
         </div>
+
+        <AuthControls />
 
         {/* MENU BUTTON */}
         <button

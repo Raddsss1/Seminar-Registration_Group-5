@@ -1,34 +1,34 @@
 import { useState } from "react";
 import LogInModal from "./LogInModal";
 
+const orbs = [
+  {
+    pos: "-top-155 left-35",
+    size: "h-[60rem] w-[60rem]",
+    color: "bg-indigo-500/20 group-hover:bg-indigo-700/20",
+    opacity:
+      "opacity-30 group-hover:opacity-40 group-hover:-top-20 group-hover:-bottom-20",
+  },
+];
+
+function Background() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+    >
+      {orbs.map((orb, i) => (
+        <div
+          key={i}
+          className={`absolute rounded-full blur-[120px] transition-all duration-500 ease-in-out ${orb.pos} ${orb.size} ${orb.color} ${orb.opacity}`}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function CTA() {
   const [loginOpen, setLoginOpen] = useState(false);
-
-  const orbs = [
-    {
-      pos: "-top-155 left-35",
-      size: "h-[60rem] w-[60rem]",
-      color: "bg-indigo-500/20 group-hover:bg-indigo-700/20",
-      opacity:
-        "opacity-30 group-hover:opacity-40 group-hover:-top-20 group-hover:-bottom-20",
-    },
-  ];
-
-  function Background() {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-      >
-        {orbs.map((orb, i) => (
-          <div
-            key={i}
-            className={`absolute rounded-full blur-[120px] transition-all duration-500 ease-in-out ${orb.pos} ${orb.size} ${orb.color} ${orb.opacity}`}
-          />
-        ))}
-      </div>
-    );
-  }
 
   return (
     <section
@@ -76,10 +76,6 @@ export default function CTA() {
       {loginOpen && (
         <LogInModal
           onClose={() => setLoginOpen(false)}
-          onLogin={async (payload) => {
-            // send payload to your backend; throw an Error to show a message
-            console.log(payload);
-          }}
         />
       )}
     </section>

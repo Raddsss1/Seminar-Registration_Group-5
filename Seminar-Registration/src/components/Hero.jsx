@@ -59,10 +59,6 @@ export default function Hero() {
       {loginOpen && (
         <LogInModal
           onClose={() => setLoginOpen(false)}
-          onLogin={async (payload) => {
-            // send payload to your backend; throw an Error to show a message
-            console.log(payload);
-          }}
         />
       )}
     </section>

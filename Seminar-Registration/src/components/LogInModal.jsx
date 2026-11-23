@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import SignUpModal from "./SignUpModal";
+import { signIn } from "../lib/supabase";
 
 // Which fields each role needs. Add or remove roles/fields here only.
 const ROLES = {
   attendee: { label: "Attendee", fields: ["email", "password"] },
   organizer: {
     label: "Organizer",
-    fields: ["email", "password", "organizerCode"],
+    fields: ["email", "password"],
   },
   admin: { label: "Admin", fields: ["email", "password"] },
 };
@@ -15,11 +16,11 @@ const ROLES = {
 const FIELDS = {
   email: {
     label: "Email",
-    type: "text",
+    type: "email",
     placeholder: "your_email@example.com",
     autoComplete: "email",
     validate: (v) =>
-      v.trim().length >= 3 ? "" : "email must be at least 3 characters.",
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? "" : "Enter a valid email address.",
   },
   password: {
     label: "Password",
@@ -29,18 +30,11 @@ const FIELDS = {
     validate: (v) =>
       v.length >= 6 ? "" : "Password must be at least 6 characters.",
   },
-  organizerCode: {
-    label: "Organizer Code",
-    type: "text",
-    placeholder: "e.g. ORG-1234",
-    autoComplete: "off",
-    validate: (v) => (v.trim() ? "" : "Please enter your organizer code."),
-  },
 };
 
-const EMPTY = { email: "", password: "", organizerCode: "" };
+const EMPTY = { email: "", password: "" };
 
-export default function LogInModal({ onClose, onLogin }) {
+export default function LogInModal({ onClose, onLogin = signIn }) {
   const [signUpOpen, setSignUpOpen] = useState(false);
 
   const [role, setRole] = useState("attendee");
@@ -51,7 +45,7 @@ export default function LogInModal({ onClose, onLogin }) {
 
   // Close on Escape + lock page scroll while the modal is open
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose?.();
+    const onKey = (e) => e.key === "Escape" && !signUpOpen && onClose?.();
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -59,7 +53,7 @@ export default function LogInModal({ onClose, onLogin }) {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [onClose]);
+  }, [onClose, signUpOpen]);
 
   const handleRoleChange = (key) => {
     setRole(key);
@@ -75,6 +69,7 @@ export default function LogInModal({ onClose, onLogin }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
 
     // Validate only the fields this role actually uses
     for (const name of ROLES[role].fields) {
@@ -90,14 +85,7 @@ export default function LogInModal({ onClose, onLogin }) {
 
     setLoading(true);
     try {
-      // Replace with your real backend call, e.g.
-      // const res = await fetch("/api/login", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify(payload),
-      // });
-      // if (!res.ok) throw new Error("Invalid credentials.");
-      await onLogin?.(payload);
+      await onLogin(payload);
       onClose?.();
     } catch (err) {
       setError(err.message || "Something went wrong. Please try again.");
@@ -233,6 +221,7 @@ export default function LogInModal({ onClose, onLogin }) {
       </div>
       {signUpOpen && (
         <SignUpModal
+          initialRole={role}
           onClose={() => setSignUpOpen(false)}
           onSwitchToLogin={() => setSignUpOpen(false)}
         />
