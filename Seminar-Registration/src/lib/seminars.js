@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { sendRegistrationEmail } from "./attendance-ticket";
 
 function connection() {
   if (!supabase) throw new Error("Seminars are not available yet. Please try again later.");
@@ -38,7 +39,10 @@ export async function createSeminar(values) {
 }
 
 export async function registerForSeminar(seminarId) {
-  return unwrap(await connection().rpc("register_for_seminar", { p_seminar_id: seminarId }));
+  unwrap(await connection().rpc("register_for_seminar", { p_seminar_id: seminarId }));
+  // Email failure must never make a successful booking look like a failure.
+  try { return { confirmation: await sendRegistrationEmail(seminarId) }; }
+  catch { return { confirmation: { status: "unconfirmed" } }; }
 }
 
 export async function cancelRegistration(seminarId) {

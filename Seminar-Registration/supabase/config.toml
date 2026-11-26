@@ -2,3 +2,6 @@ project_id = "seminar-registration"
 
 [functions.admin-signup]
 verify_jwt = false
+
+[functions.registration-confirmation]
+verify_jwt = false

@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import SeminarHub from "./SeminarHub";
 import AuthControls from "./AuthControls";
 import LogInModal from "./LogInModal";
-import AttendeeAccount from "./AttendeeAccount";
+import AccountSettings from "./AccountSettings";
 import JoinViaQr from "./JoinViaQr";
 import DashboardGreeting from "./DashboardGreeting";
 
@@ -36,7 +36,7 @@ function Workspace({ route }) {
         </header>
         <nav aria-label="Attendee mobile navigation" className="grid grid-cols-2 gap-2 border-b border-slate-800 p-3 sm:grid-cols-4 lg:hidden">{links(true)}</nav>
         <main id="attendee-main" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-8 outline-none sm:px-8 sm:py-10">
-          {route.view === "scan" ? <JoinViaQr /> : route.view === "account" ? <AttendeeAccount /> : <>
+          {route.view === "scan" ? <JoinViaQr /> : route.view === "account" ? <AccountSettings /> : <>
             {route.view === "events" && <div className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-indigo-500/20 bg-gradient-to-r from-indigo-950/60 to-slate-900/40 p-5 sm:p-6"><div><p className="font-semibold">Have an event QR code?</p><p className="mt-1 text-sm text-slate-400">Scan it, review the details, and save your seat.</p></div><a href="#/attendee/scan" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium hover:bg-indigo-500"><QrCode aria-hidden="true" size={18} />Join via QR</a></div>}
             <SeminarHub key={route.view} dashboard view={route.view} eventId={route.eventId} />
           </>}

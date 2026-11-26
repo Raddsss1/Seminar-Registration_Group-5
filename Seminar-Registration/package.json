@@ -11,12 +11,18 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
+    "exceljs": "4.4.0",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.74.0",
     "qr-scanner": "^1.4.2",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "overrides": {
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",

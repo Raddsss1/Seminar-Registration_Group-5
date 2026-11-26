@@ -10,10 +10,6 @@ export function readAttendeeRoute(hash) {
   return { attendee: area === "attendee", view: views.has(requested) ? requested : "events", eventId: url.searchParams.get("event") || "" };
 }
 
-export function useAttendeeRoute() {
-  return readAttendeeRoute(useLocationHash());
-}
-
 export function useLocationHash() { return useSyncExternalStore(subscribe, snapshot); }
 
 export function openAttendee(view = "events", eventId = "") {

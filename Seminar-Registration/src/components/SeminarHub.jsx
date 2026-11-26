@@ -3,10 +3,12 @@ import { CalendarDays, MapPin, Search, Users, ArrowUpRight } from "lucide-react"
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../lib/supabase";
 import { listSeminars, listMyRegistrations, registerForSeminar, cancelRegistration } from "../lib/seminars";
+import { eventState, eventStateLabel } from "../lib/event-status";
 import { CATEGORIES, formatSeminarDate } from "../lib/seminar-format";
 import LogInModal from "./LogInModal";
 import SeminarDialog from "./SeminarDialog";
 import EventQrDialog from "./EventQrDialog";
+import AttendanceTicketDialog from "./AttendanceTicketDialog";
 import { openAttendee } from "../lib/attendee-routing";
 
 const button = "rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50";
@@ -32,6 +34,7 @@ export default function SeminarHub({ dashboard = false, view = "events", eventId
   const [notice, setNotice] = useState("");
   const [selectedId, setSelectedId] = useState(eventId || null);
   const [qrSeminar, setQrSeminar] = useState(null);
+  const [ticketEvent, setTicketEvent] = useState(null);
   const [cancelId, setCancelId] = useState(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -93,9 +96,9 @@ export default function SeminarHub({ dashboard = false, view = "events", eventId
     setError("");
     setNotice("");
     try {
-      await (cancel ? cancelRegistration(seminarId) : registerForSeminar(seminarId));
+      const result = await (cancel ? cancelRegistration(seminarId) : registerForSeminar(seminarId));
       if (identity.current !== actor) return;
-      setNotice(cancel ? "Your registration has been cancelled. Your seat is now available to others." : "You’re registered! Find this seminar in My registrations.");
+      setNotice(cancel ? "Your registration has been cancelled. Your seat is now available to others." : ["sent", "already_sent"].includes(result?.confirmation?.status) ? "You’re registered! A confirmation email with your personal attendance QR has been sent. Your QR is also in My registrations." : result?.confirmation?.status === "pending" ? "You’re registered! Your confirmation email is being processed. Your attendance QR is available in My registrations." : "You’re registered! Email delivery isn’t confirmed yet. Open Attendance QR in My registrations to show your ticket or retry the email.");
       setSelectedId(null);
       setCancelId(null);
       await refresh();
@@ -165,7 +168,7 @@ export default function SeminarHub({ dashboard = false, view = "events", eventId
               {visible.map(seminar => {
                 const started = new Date(seminar.starts_at).getTime() <= now;
                 return <article key={seminar.id} className="flex min-w-0 flex-col rounded-2xl border border-slate-800 bg-slate-900/60 p-6 transition hover:border-indigo-500/50">
-                  <div className="mb-5 flex items-center justify-between gap-2 text-xs"><span className="rounded-full bg-indigo-500/10 px-3 py-1 text-indigo-300">{seminar.category}</span><span className="text-slate-400">{seminar.status === "cancelled" ? "Event cancelled" : started ? "Past / in progress" : "Free admission"}</span></div>
+                  <div className="mb-5 flex items-center justify-between gap-2 text-xs"><span className="rounded-full bg-indigo-500/10 px-3 py-1 text-indigo-300">{seminar.category}</span><span className="text-slate-400">{eventState(seminar, now) === "upcoming" ? "Free admission" : eventStateLabel[eventState(seminar, now)]}</span></div>
                   <h2 className="break-words text-xl font-semibold">{seminar.title}</h2>
                   <p className="mt-2 text-sm text-slate-400">By {seminar.organizer_name}</p>
                   <p className="mb-6 mt-4 line-clamp-2 break-words text-sm leading-relaxed text-slate-400">{seminar.description}</p>
@@ -175,6 +178,7 @@ export default function SeminarHub({ dashboard = false, view = "events", eventId
                     {registered.has(seminar.id) && <span className="text-xs text-emerald-300">Registered</span>}
                   </div>
                   {currentTab === "mine" && !started && <button type="button" disabled={busy} className="mt-4 text-left text-xs text-rose-300 hover:text-rose-200 disabled:opacity-50" onClick={() => setCancelId(seminar.id)}>Cancel registration</button>}
+                  {attendee && registered.has(seminar.id) && <button type="button" onClick={() => setTicketEvent(seminar.id)} className="mt-4 min-h-11 rounded-lg border border-indigo-500 px-4 text-sm text-indigo-200 hover:bg-indigo-500/10">Attendance QR / confirmation</button>}
                 </article>;
               })}
             </div>
@@ -183,6 +187,7 @@ export default function SeminarHub({ dashboard = false, view = "events", eventId
         {!supabase && <p className="mt-5 text-center text-sm text-slate-500">Seminar services will be available once the site is connected.</p>}
       </div>
 
+      {ticketEvent && attendee && user && <AttendanceTicketDialog key={`${user.id}-${ticketEvent}`} eventId={ticketEvent} onClose={() => setTicketEvent(null)} />}
       {selected && <SeminarDialog title={selected.title} onClose={() => setSelectedId(null)} busy={busy}>
         <p className="mb-5 text-sm text-indigo-300">{selected.category} · Free admission · By {selected.organizer_name}</p>
         <SeminarMeta seminar={selected} />
