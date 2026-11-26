@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { getAdminSignupStatus, registerAdmin } from "../lib/admin-signup";
 import LogInModal from "./LogInModal";
+import { GMAIL_SIGNUP_MESSAGE, isGmailAddress } from "../lib/signup-email";
 
 const fields = [
   { name: "firstName", label: "First name", placeholder: "Your first name", autoComplete: "given-name", minLength: 2, maxLength: 50 },
   { name: "lastName", label: "Last name", placeholder: "Your last name", autoComplete: "family-name", minLength: 2, maxLength: 50 },
-  { name: "email", label: "Admin email", placeholder: "you@example.com", type: "email", autoComplete: "email", maxLength: 254, help: "Use an email that has not been registered in this app." },
+  { name: "email", label: "Admin email", placeholder: "yourname@gmail.com", type: "email", autoComplete: "email", maxLength: 254, help: "Use an unused Gmail address ending in @gmail.com." },
   { name: "password", label: "Password", placeholder: "At least 12 characters", type: "password", autoComplete: "new-password", minLength: 12, maxLength: 72, help: "Choose at least 12 characters. You will use this password to log in." },
   { name: "confirmPassword", label: "Confirm password", placeholder: "Enter your password again", type: "password", autoComplete: "new-password", minLength: 12, maxLength: 72 },
   { name: "adminKey", label: "Admin key", placeholder: "Enter your private admin key", type: "password", autoComplete: "off", minLength: 32, maxLength: 256, help: "Ask the site administrator for the admin signup key. This is separate from your login password." },
@@ -39,6 +40,7 @@ export default function AdminSignUp() {
     if (submitting.current) return;
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
+    if (!isGmailAddress(values.email)) { setError(GMAIL_SIGNUP_MESSAGE); return; }
     if (values.password !== values.confirmPassword) { setError("Passwords do not match."); return; }
     if (new TextEncoder().encode(values.password).length > 72) { setError("Your password is too long. Shorten it while keeping at least 12 characters; emoji and accented letters take extra space."); return; }
     submitting.current = true;

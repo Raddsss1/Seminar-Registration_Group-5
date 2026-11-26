@@ -68,6 +68,9 @@ Deno.serve(async request => {
     catch { return respond(400, { message: "Enter valid account details." }); }
     if (!body || typeof body !== "object") return respond(400, { message: "Enter valid account details." });
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (email.length > 254 || !/^[a-z0-9._%+-]+@gmail\.com$/i.test(email)) {
+      return respond(400, { message: "Use a Gmail address ending in @gmail.com to sign up." });
+    }
     const firstName = typeof body.firstName === "string" ? body.firstName.trim() : "";
     const lastName = typeof body.lastName === "string" ? body.lastName.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";

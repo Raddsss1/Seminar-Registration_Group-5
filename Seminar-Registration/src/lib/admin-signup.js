@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { normalizeSignupEmail } from "./signup-email";
 
 async function invoke(options) {
   if (!supabase) throw new Error("Account services are not configured yet.");
@@ -18,7 +19,7 @@ export async function getAdminSignupStatus() {
 }
 
 export async function registerAdmin({ adminKey, ...details }) {
-  const data = await invoke({ method: "POST", headers: { "x-admin-key": adminKey }, body: details });
+  const data = await invoke({ method: "POST", headers: { "x-admin-key": adminKey }, body: { ...details, email: normalizeSignupEmail(details.email) } });
   if (data?.created !== true) throw new Error("Could not confirm signup. Try logging in as Admin before registering again.");
   return data;
 }

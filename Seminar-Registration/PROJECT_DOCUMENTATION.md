@@ -78,6 +78,16 @@ Routing helpers: [attendee-routing.js](src/lib/attendee-routing.js),
 [organizer-routing.js](src/lib/organizer-routing.js), and
 [admin-routing.js](src/lib/admin-routing.js).
 
+**Gmail-only signup:** [signup-email.js](src/lib/signup-email.js) validates and
+normalizes new signup emails. Both signup forms and their client helpers use it;
+the admin Edge Function also checks the exact gmail.com domain.
+[gmail-signup.sql](supabase/gmail-signup.sql) adds a BEFORE INSERT trigger on
+auth.users to enforce the rule even for direct Auth API calls. The rule applies
+to new accounts; it does not delete existing users or change their login/email-update flows.
+Uppercase domain names are accepted, while other providers, subdomains, and
+lookalike suffixes such as gmail.com.example are rejected. This domain check does
+not replace email ownership verification by Supabase Auth.
+
 ## 5. Attendee features
 
 | Feature | What is used | How it works |
@@ -209,6 +219,7 @@ directory targets attendees and organizers, not additional admin-role management
 | SQL file | Main responsibility |
 | --- | --- |
 | [schema.sql](supabase/schema.sql) | Profiles, own-profile read policy and Auth-user profile creation trigger. |
+| [gmail-signup.sql](supabase/gmail-signup.sql) | Exact gmail.com domain restriction on creation of new Auth accounts. Run after schema.sql, including on existing projects. |
 | [seminars.sql](supabase/seminars.sql) | Events, active bookings, public seat counts and initial booking functions. |
 | [attendee-dashboard.sql](supabase/attendee-dashboard.sql) | Attendee profile updates. |
 | [organizer-dashboard.sql](supabase/organizer-dashboard.sql) | Organizer event management, cancellation rules, roster and booking updates. |

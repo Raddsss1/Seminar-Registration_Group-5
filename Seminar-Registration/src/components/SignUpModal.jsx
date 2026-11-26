@@ -3,6 +3,7 @@ import { signUp } from "../lib/supabase";
 import ModalDialog from "./ModalDialog";
 import { openAttendee } from "../lib/attendee-routing";
 import { openOrganizer } from "../lib/organizer-routing";
+import { GMAIL_SIGNUP_MESSAGE, isGmailAddress } from "../lib/signup-email";
 
 /* ------------------------------------------------------------------ */
 /*  CONFIG: edit roles, steps and fields here only                     */
@@ -38,7 +39,6 @@ const ROLES = {
 };
 
 const MIN_PASSWORD_LENGTH = 8;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Reusable validators
 const textLength =
@@ -55,12 +55,12 @@ const textLength =
 // validate(value, allValues) returns an error string, or "" when valid.
 const FIELDS = {
   email: {
-    label: "Email",
+    label: "Email (@gmail.com only)",
     type: "email",
-    placeholder: "your_email@example.com",
+    placeholder: "yourname@gmail.com",
     autoComplete: "email",
     validate: (v) =>
-      EMAIL_RE.test(v.trim()) ? "" : "Enter a valid email address.",
+      isGmailAddress(v) ? "" : GMAIL_SIGNUP_MESSAGE,
   },
   password: {
     label: "Password",

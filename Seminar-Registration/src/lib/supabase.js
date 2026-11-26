@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { normalizeSignupEmail } from "./signup-email";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -13,11 +14,12 @@ function client() {
 }
 
 export async function signUp({ email, password, role, ...profile }) {
+  const signupEmail = normalizeSignupEmail(email);
   if (!["attendee", "organizer"].includes(role)) {
     throw new Error("Choose an attendee or organizer account.");
   }
   const { data, error } = await client().auth.signUp({
-    email: email.trim(),
+    email: signupEmail,
     password,
     options: {
       data: { ...profile, role },

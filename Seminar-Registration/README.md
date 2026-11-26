@@ -3,6 +3,9 @@
 Event-O is a seminar registration and attendance app with separate attendee,
 organizer, and admin dashboards. It uses React, Vite, Tailwind CSS, and Supabase.
 
+New attendee, organizer, and admin accounts must use an address ending in
+**@gmail.com**. Signup forms and server-side validation enforce the restriction.
+
 ## Public website
 
 - Browse upcoming free events and view descriptions, schedules, venues, organizers,
