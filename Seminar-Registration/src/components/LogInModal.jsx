@@ -6,6 +6,7 @@ import { openAttendee, readAttendeeRoute } from "../lib/attendee-routing";
 import { openOrganizer, readOrganizerRoute } from "../lib/organizer-routing";
 import { useAuth } from "../context/AuthContext";
 import { openAdmin, readAdminRoute } from "../lib/admin-routing";
+import ForgotPasswordForm from "./ForgotPasswordForm";
 
 const ROLES = { attendee: "Attendee", organizer: "Organizer", admin: "Admin" };
 const EMPTY = { email: "", password: "" };
@@ -20,6 +21,7 @@ export default function LogInModal({ onClose, onLogin = signIn, initialRole = "a
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [forgotPassword, setForgotPassword] = useState(false);
 
   const handleSubmit = async event => {
     event.preventDefault();
@@ -46,6 +48,8 @@ export default function LogInModal({ onClose, onLogin = signIn, initialRole = "a
       setLoading(false);
     }
   };
+
+  if (forgotPassword) return <ModalDialog key="forgot-password" title="Forgot your password?" onClose={onClose} narrow><ForgotPasswordForm initialEmail={values.email} onBack={() => { setForgotPassword(false); setValues(previous => ({ ...previous, password: "" })); setError(null); }} /></ModalDialog>;
 
   return (
     <>
@@ -76,6 +80,7 @@ export default function LogInModal({ onClose, onLogin = signIn, initialRole = "a
               );
             })}
           </fieldset>
+          <button type="button" disabled={loading} onClick={() => setForgotPassword(true)} className="block min-h-11 ml-auto rounded-md px-2 text-sm text-indigo-300 hover:text-indigo-200 disabled:opacity-60">Forgot password?</button>
           {error && <p id={uid + "-error"} role="alert" className="text-sm text-rose-300">{error.message}</p>}
           <button type="submit" disabled={loading} className="min-h-11 w-full rounded-lg bg-indigo-700 px-4 py-2 text-white hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60">{loading ? "Signing in…" : "Log In"}</button>
         </form>

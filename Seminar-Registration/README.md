@@ -12,6 +12,7 @@ New attendee, organizer, and admin accounts must use an address ending in
   capacity, and available seats.
 - Search by event title, description, location, and organizer; filter by category.
 - Access FAQs, contact information, registration, and login.
+- Reset a forgotten password by email from attendee, organizer, or admin login.
 - Use responsive pages and keyboard-accessible navigation and dialogs.
 - The homepage is for signed-out visitors. Signed-in users open their own dashboard.
 

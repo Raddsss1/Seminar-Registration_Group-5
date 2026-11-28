@@ -14,11 +14,13 @@ import { workspaceRedirect } from "./lib/workspace-access";
 import { useAuth } from "./context/AuthContext";
 import AuthControls from "./components/AuthControls";
 import { readAdminRoute } from "./lib/admin-routing";
+import { recoveryRequested } from "./lib/password-recovery";
 
 const AttendeeDashboard = lazy(() => import("./components/AttendeeDashboard"));
 const OrganizerDashboard = lazy(() => import("./components/OrganizerDashboard"));
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 const AdminSignUp = lazy(() => import("./components/AdminSignUp"));
+const ResetPassword = lazy(() => import("./components/ResetPassword"));
 
 // Each orb: position, size, color, and opacity.
 // Tweak top/left/right and size to rearrange. Keep opacity low so content stays readable.
@@ -72,12 +74,14 @@ function Background() {
 }
 
 function App() {
-  const { user, ready, profile, profileError, refreshProfile } = useAuth();
+  const { user, ready, recoveryUserId, profile, profileError, refreshProfile } = useAuth();
   const hash = useLocationHash();
-  const redirect = user && profile && profile.is_active !== false ? workspaceRedirect(profile.role, hash) : "";
+  const recovering = recoveryRequested() || Boolean(recoveryUserId);
+  const redirect = !recovering && user && profile && profile.is_active !== false ? workspaceRedirect(profile.role, hash) : "";
   useEffect(() => {
     if (redirect) window.location.replace(redirect);
   }, [redirect]);
+  if (recovering) return <Suspense fallback={<div role="status" className="min-h-screen bg-slate-950 p-8 text-white">Loading password reset…</div>}><ResetPassword /></Suspense>;
   if (!ready || (user && !profile && !profileError) || redirect) {
     return <div role="status" className="flex min-h-screen items-center justify-center bg-slate-950 p-8 text-slate-300">Opening your workspace…</div>;
   }

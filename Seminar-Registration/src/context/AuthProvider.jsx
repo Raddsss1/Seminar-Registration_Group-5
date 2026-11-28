@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthContext } from "./AuthContext";
 import { supabase } from "../lib/supabase";
+import { rememberRecovery, restoredRecovery } from "../lib/password-recovery";
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(!supabase);
   const [profileResult, setProfileResult] = useState(null);
   const [profileVersion, setProfileVersion] = useState(0);
+  const [recoveryUserId, setRecoveryUserId] = useState(restoredRecovery);
   const loginInFlight = useRef(false);
   const pendingLoginUser = useRef(null);
 
   // Publish a login to the rest of the app only after its role check succeeds.
   const authenticate = useCallback(async (login, payload) => {
     if (loginInFlight.current) throw new Error("A sign-in request is already in progress.");
+    rememberRecovery(null);
+    setRecoveryUserId(null);
     loginInFlight.current = true;
     pendingLoginUser.current = null;
     try {
@@ -34,6 +38,13 @@ export default function AuthProvider({ children }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       revision += 1;
       if (active) {
+        if (_event === "PASSWORD_RECOVERY") {
+          rememberRecovery(session?.user?.id);
+          setRecoveryUserId(session?.user?.id ?? null);
+        } else if (_event === "SIGNED_OUT" || (_event === "SIGNED_IN" && restoredRecovery() !== session?.user?.id)) {
+          rememberRecovery(null);
+          setRecoveryUserId(null);
+        }
         if (loginInFlight.current) { pendingLoginUser.current = session?.user ?? null; return; }
         setUser(session?.user ?? null);
         if (!session?.user) setProfileResult(null);
@@ -80,7 +91,7 @@ export default function AuthProvider({ children }) {
 
   const current = userId && profileResult?.userId === userId ? profileResult : null;
   return (
-    <AuthContext.Provider value={{ user, ready, profile: current?.profile ?? null, profileError: current?.error ?? "", refreshProfile: () => setProfileVersion(value => value + 1), authenticate }}>
+    <AuthContext.Provider value={{ user, ready, recoveryUserId, profile: current?.profile ?? null, profileError: current?.error ?? "", refreshProfile: () => setProfileVersion(value => value + 1), authenticate }}>
       {children}
     </AuthContext.Provider>
   );

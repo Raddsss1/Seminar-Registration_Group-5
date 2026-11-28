@@ -68,6 +68,7 @@ Supabase service-role credentials. No separate Express server is used.
 | --- | --- | --- |
 | Attendee/organizer signup | [SignUpModal](src/components/SignUpModal.jsx), [supabase.js](src/lib/supabase.js), Supabase Auth signUp | Auth creates the login; handle_new_user creates the profile. Public signup accepts attendee or organizer roles only. |
 | Login | [LogInModal](src/components/LogInModal.jsx), signInWithPassword, profile lookup | The app verifies that the selected account type matches the actual active database profile before exposing the session to the dashboard. |
+| Forgot password | [ForgotPasswordForm](src/components/ForgotPasswordForm.jsx), [ResetPassword](src/components/ResetPassword.jsx), Supabase Auth resetPasswordForEmail and updateUser | All three login roles can request a reset email. The verified PASSWORD_RECOVERY event opens the reset form before dashboard routing. Users choose and confirm a new password, then log in again. Missing, expired, and reused links offer another email request. No admin signup key is required. |
 | Restored sessions and greeting | [AuthProvider](src/context/AuthProvider.jsx), [AuthContext](src/context/AuthContext.js), [DashboardGreeting](src/components/DashboardGreeting.jsx) | Loads the signed-in user and profile, provides shared authentication state, and displays the available name. |
 | Role-specific dashboard routing | [App](src/App.jsx), [workspace-access.js](src/lib/workspace-access.js), the three routing helpers | Uses hash URLs and the profile's role to choose the dashboard. Preserves valid dashboard subpages and event links. No React Router package is used. |
 | Suspended access | is_active, event_o_account_active, require_active_actor | Database checks protect mutations. The frontend periodically checks access and offers logout when access is suspended. Suspension does not delete accounts or bookings. |
@@ -77,6 +78,16 @@ Supabase service-role credentials. No separate Express server is used.
 Routing helpers: [attendee-routing.js](src/lib/attendee-routing.js),
 [organizer-routing.js](src/lib/organizer-routing.js), and
 [admin-routing.js](src/lib/admin-routing.js).
+
+Password reset emails are sent by **Supabase Auth's email service**, separately
+from the Gmail booking-confirmation Edge Function. Supabase Authentication URL
+Configuration must allow `https://event-o-eta.vercel.app/?password-reset=1`
+(and `http://localhost:5173/?password-reset=1` for local use). The Site URL should
+be the production website. Auth email delivery depends on Supabase's email/SMTP
+configuration and rate limits; Gmail credentials in Edge Function secrets do not
+configure Auth SMTP. Recovery state stores only the user ID and a one-hour expiry
+in session storage, never an additional copy of the email link or tokens. A
+restored recovery state is accepted only for the same authenticated user.
 
 **Gmail-only signup:** [signup-email.js](src/lib/signup-email.js) validates and
 normalizes new signup emails. Both signup forms and their client helpers use it;

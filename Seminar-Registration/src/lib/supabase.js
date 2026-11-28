@@ -13,6 +13,30 @@ function client() {
   return supabase;
 }
 
+export async function requestPasswordReset(email) {
+  const address = email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) {
+    throw new Error("Enter a valid email address.");
+  }
+  const redirect = new URL(window.location.pathname, window.location.origin);
+  redirect.searchParams.set("password-reset", "1");
+  const { error } = await client().auth.resetPasswordForEmail(address, { redirectTo: redirect.href });
+  if (error) {
+    if (error.status === 429 || error.code === "over_email_send_rate_limit") {
+      throw new Error("Too many reset requests. Please wait a few minutes before trying again.");
+    }
+    throw new Error("We couldn’t send the reset email. Please try again later or contact the site administrator.");
+  }
+}
+
+export async function resetRecoveredPassword(password) {
+  if (password.length < 12 || new TextEncoder().encode(password).length > 72) {
+    throw new Error("Use at least 12 characters and no more than 72 bytes for your new password.");
+  }
+  const { error } = await client().auth.updateUser({ password });
+  if (error) throw error;
+}
+
 export async function signUp({ email, password, role, ...profile }) {
   const signupEmail = normalizeSignupEmail(email);
   if (!["attendee", "organizer"].includes(role)) {
